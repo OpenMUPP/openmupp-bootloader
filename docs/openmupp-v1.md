@@ -53,13 +53,83 @@ bootloader is damaged.
 
 | Area | Address | Size |
 |---|---|---|
-| Bootloader | `0x08000000` | 8 KB (the image is 5.3 KB) |
+| Bootloader | `0x08000000` | 8 KB (the image is 6.1 KB), write-protected |
 | Application | `0x08002000` | To the end of the zero-wait flash: 248 KB with the default user option `CODE-256KB + RAM-64KB` |
-
-The bootloader does not set a write protection.
 
 Link the application at `0x00002000`, the flash alias of `0x08002000`,
 with the reset jump (`j _start`) at offset 0. The bootloader jumps to the
 alias. The startup code loads `gp` and `sp` relative to the PC, so an
 image that is linked at `0x08002000` gets wrong pointers. The stamp tool
 refuses such an image (see [Stamp tool](image-header.md#stamp-tool)).
+
+## Flash protection
+
+The bootloader area is always write-protected. At each start in
+bootloader mode, the bootloader reads `FLASH_WPR`. One bit protects one
+sector of 4 KB, so sectors 0 and 1 hold the bootloader. If one of these
+bits is not set, the bootloader updates the option bytes and resets the
+MCU. This occurs one time after a debug probe writes the bootloader. If
+the update fails, the bootloader continues without the protection and
+tries again at the next start. `BKP_DATAR3` holds the marker of this
+try, as `BKP->DR3` on the STM32F1.
+
+The update erases the option bytes and writes them again
+(CH32FV2x_V3xRM section 32.6):
+
+- RDPR (read protection) is always `0xA5`: no read protection.
+- The USER byte and the two data bytes keep their values. USER sets the
+  split of the zero-wait flash and the RAM, so the application area does
+  not change.
+- The WRP bits of the bootloader area are set. The WRP bits of the
+  application area keep their values.
+
+The protection has no effect on DFU downloads: the application area
+starts at sector 2.
+
+The bootloader does not change the option bytes when read protection is
+active, or when the option bytes hold a read protection for the next
+reset. On the CH32V307, a write of RDPR `0xA5` on a read-protected chip
+erases the flash, also the bootloader. With read protection, the chip
+write-protects the first 4 KB itself.
+
+A power loss during the update can leave the option bytes erased. An
+erased RDPR is read protection. The bootloader still runs, but the
+write protection is removed. Only a debug probe can then remove the read
+protection, and this erases the flash. Write the bootloader and the
+application again.
+
+## Remove the write protection
+
+To write a new bootloader with a debug probe, remove the write
+protection first. The steps are in CH32FV2x_V3xRM section 32.6.5:
+
+1. Erase the option bytes.
+2. Write RDPR `0xA5` and the other option bytes, without the WRP bits
+   of sectors 0 and 1.
+3. Reset the MCU. The reset loads the new option bytes.
+
+The OpenOCD `ch32v` flash driver does these steps (Gerrit change
+[10194](https://review.openocd.org/c/openocd/+/10194), not in a release
+of OpenOCD). It needs a debug probe with a RISC-V JTAG DTM for the
+two-wire debug interface. `target/wch/ch32v30x.cfg` describes the
+target. For example:
+
+```sh
+openocd -f <probe>.cfg -f target/wch/ch32v30x.cfg \
+    -c "init; reset halt; flash protect 0 0 1 off; reset halt; exit"
+openocd -f <probe>.cfg -f target/wch/ch32v30x.cfg \
+    -c "program build/openmuppv1/openmupp-bootloader-openmuppv1.elf verify reset exit"
+```
+
+`flash protect 0 0 1 off` removes the protection of sectors 0 and 1
+only. RDPR, USER and the data bytes do not change. `ch32v options_read 0`
+shows the option bytes and `FLASH_WPR`. `ch32v unlock 0` also removes
+the protection, but it removes the protection of all sectors.
+
+Halt the MCU directly after the reset: the bootloader protects its area
+again at its next start in bootloader mode. At its first start, the new
+bootloader sets the protection again.
+
+A WCH-Link with the tools of WCH (for example WCH-LinkUtility) can also
+change the option bytes. Make sure that the tool keeps the USER byte:
+a different USER byte changes the size of the application area.

@@ -105,7 +105,7 @@ These CMake options change the build:
 |---|---|---|
 | `BOARD` | *(empty)* | Board to build for (`openmuppv1`, `mini`, `stlinkv21`, `stlinkv2miniclone`). Overrides `OPENMUPP_BOOTLOADER_BOARDS`. A preset selects one board. |
 | `OPENMUPP_BOOTLOADER_BOARDS` | `mini;otheruse` | STM32F1 boards to build when `BOARD` is not set. Use a semicolon list for more than one board. All boards of one build must have the same crystal: build `stlinkv21` and `stlinkv2miniclone` alone or together. |
-| `OPENMUPP_BOOTLOADER_AREA_SIZE` | `8192` | Size of the bootloader area in bytes. It must be a multiple of 4096, because one write protection bit of the STM32F1 protects 4 KB. |
+| `OPENMUPP_BOOTLOADER_AREA_SIZE` | `8192` | Size of the bootloader area in bytes. It must be a multiple of 4096, because one write protection bit of the STM32F1 and of the CH32V307 protects 4 KB. |
 | `MUPP_CH32V00X_SYSTEM_DIR` | `dependencies/ch32v00x-system` | Source directory of `ch32v00x-system` (OpenMUPP v1) |
 | `MUPP_SYSTEM_STM32_DIR` | `dependencies/system-stm32` | Source directory of `system-stm32` (STM32F1 boards) |
 | `MUPP_LTO` | `ON` | Link-time optimisation (LTO) |
@@ -155,7 +155,7 @@ For the start of the bootloader and the details, see
 
 | Document | Content |
 |---|---|
-| [docs/openmupp-v1.md](docs/openmupp-v1.md) | The DFU bootloader of OpenMUPP v1: the DFU device, the udev rule, the start of the bootloader, the memory layout and the link address of the application |
+| [docs/openmupp-v1.md](docs/openmupp-v1.md) | The DFU bootloader of OpenMUPP v1: the DFU device, the udev rule, the start of the bootloader, the memory layout, the link address of the application, the flash protection and how to remove it |
 | [docs/stm32f1.md](docs/stm32f1.md) | The DFU bootloader of the STM32F1 boards: board notes, memory layout, write steps, start-up, flash protection and the update of the bootloader |
 | [docs/image-header.md](docs/image-header.md) | The application image header, the CRC, the stamp tool and its CMake function |
 | [docs/boot-request.md](docs/boot-request.md) | The boot request that an application sends to start the bootloader, and the backup registers of the bootloader |
