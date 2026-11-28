@@ -122,9 +122,10 @@ bool Flash::setWriteProtectedGroups(uint32_t groups) {
    // change since the last reset. FLASH_OBR bits 9..2 hold the USER byte
    // of the last reset: the fallback for a USER half-word that is not
    // valid. USER selects the split of the flash and the RAM, so it must
-   // not change.
+   // not change. USER bits 4:3 are reserved, 11b (RM table 32-4), but
+   // FLASH_OBR does not give them (bits 6:5 reserved).
    const auto values =
-   optionbytes::program(optionbytes::valueOr(bytes[optionbytes::userIndex], static_cast<uint8_t>(FLASH->OBR >> 2)),
+   optionbytes::program(optionbytes::valueOr(bytes[optionbytes::userIndex], static_cast<uint8_t>((FLASH->OBR >> 2) | 0x18)),
                         optionbytes::valueOr(bytes[optionbytes::data0Index], 0xFF),
                         optionbytes::valueOr(bytes[optionbytes::data1Index], 0xFF), groups);
 
