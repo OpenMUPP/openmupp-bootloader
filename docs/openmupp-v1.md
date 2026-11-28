@@ -127,6 +127,9 @@ RAM, thus the size of the application area. Do not use these commands:
 
 ### With a WCH-Link
 
+This procedure comes from the minichlink source. It is not yet tested
+on OpenMUPP v1 hardware.
+
 `minichlink` ([ch32fun](https://github.com/cnlohr/ch32fun)) writes an
 option byte through the WCH-Link. It reads the option bytes, changes
 only the given bytes, erases the option bytes and writes all of them
@@ -151,6 +154,9 @@ sectors 2 to 7. The bootloader does not protect these sectors. If WRPR0
 has other clear bits, write `ff00` only when this is the intention.
 
 ### With the ROM bootloader
+
+This procedure comes from the wchisp source. It is not yet tested on
+OpenMUPP v1 hardware.
 
 `wchisp config unprotect` reads the option bytes and writes them again
 with RDPR `0xA5` and all WRP bits set to 1 (no protection). USER and the
