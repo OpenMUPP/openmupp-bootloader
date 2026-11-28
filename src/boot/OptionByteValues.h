@@ -59,6 +59,14 @@ constexpr uint16_t stored(uint8_t value) {
 // The erased value of an option byte.
 constexpr uint16_t erased = 0xFFFF;
 
+// The value of a stored option byte, or fallback when the half-word does
+// not hold a value and its complement: for example an erased half-word,
+// which reads 0xE339 on the CH32V307 (CH32FV2x_V3xRM 32.6.3).
+constexpr uint8_t valueOr(uint16_t halfWord, uint8_t fallback) {
+   const auto value = static_cast<uint8_t>(halfWord);
+   return halfWord == stored(value) ? value : fallback;
+}
+
 // True when the driver does not program the option byte: a WRP byte of
 // 0xFF (no group protected) stays erased, as in the ST StdPeriph and HAL
 // drivers. The option byte loader accepts an erased WRP byte.
