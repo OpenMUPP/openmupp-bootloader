@@ -46,6 +46,14 @@ TEST_CASE("a stored option byte has the complement in the high byte") {
    CHECK(optionbytes::stored(0x00) == 0xFF00);
 }
 
+TEST_CASE("a half-word without its complement gives the fallback") {
+   CHECK(optionbytes::valueOr(0x639C, 0x11) == 0x9C);
+   CHECK(optionbytes::valueOr(0x00FF, 0x11) == 0xFF);
+   CHECK(optionbytes::valueOr(0xE339, 0x11) == 0x11);
+   CHECK(optionbytes::valueOr(optionbytes::erased, 0x11) == 0x11);
+   CHECK(optionbytes::valueOr(0x0000, 0x11) == 0x11);
+}
+
 TEST_CASE("WRP bytes of 0xFF stay erased, other bytes are programmed") {
    const auto values = program(0xFF, 0xFF, 0xFF, 0);
    CHECK_FALSE(optionbytes::skip(optionbytes::rdpIndex, values[optionbytes::rdpIndex]));

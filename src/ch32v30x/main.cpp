@@ -15,7 +15,8 @@
 // while the host has configured the device. Both blink when the crystal
 // does not start: USBHS needs it.
 //
-// The write protection of the bootloader area is not in this version.
+// At each start in bootloader mode, the bootloader write-protects its own
+// area (protectBootloader()), as on the STM32F1.
 
 #include <Bkp.h>
 #include <peripherals/CycleCounter.h>
@@ -28,6 +29,7 @@
 
 #include "Layout.h"
 #include "boot/BootDecision.h"
+#include "boot/FlashRules.h"
 #include "ch32v30x/Boot.h"
 #include "ch32v30x/Flash.h"
 #include "ch32v30x/Memory.h"
@@ -56,6 +58,10 @@ static_assert(dfuConfig.valid());
 constexpr uint32_t drainMs = 20;
 constexpr uint32_t disconnectMs = 20;
 
+// The marker in BKP_DATAR3: the last start tried the self-protection. The
+// same value as on the STM32F1.
+constexpr uint16_t selfProtectToken = 0x5E1F;
+
 // The pins of OpenMUPP v1 (OpenMUPP src/board/boards/OpenMuppV1.h): the
 // USB LED on PA9 (green) and the state LED on PA10 (red), active high.
 constexpr uint8_t usbLedPin = 9;
@@ -83,6 +89,27 @@ void wait(uint32_t ms) {
    wait(disconnectMs);
    hw::Bkp::writeDR1(dr1);
    hw::Bkp::writeDR2(dr2);
+   NVIC_SystemReset();
+   __builtin_unreachable();
+}
+
+// The bootloader area is always write-protected (as src/main.cpp on the
+// STM32F1). Only the sectors of the bootloader area get the protection;
+// the WRP bits of the application area keep their values.
+void protectBootloader(Flash &flash) {
+   const bool triedBefore = BKP->DATAR3 == selfProtectToken;
+   if(triedBefore) {
+      BKP->DATAR3 = 0;
+   }
+   const uint32_t groups = flash.writeProtectedGroups();
+   if(flashrules::selfProtection(triedBefore, groups, flash.readoutProtected()) != flashrules::SelfProtection::protect ||
+      !flash.setWriteProtectedGroups(groups)) {
+      return;
+   }
+   // The new WRP bits take effect after the reset (CH32FV2x_V3xRM 32.6.5).
+   // Stay in the bootloader.
+   BKP->DATAR3 = selfProtectToken;
+   hw::Bkp::writeDR1(boot::bootRequest);
    NVIC_SystemReset();
    __builtin_unreachable();
 }
@@ -120,6 +147,9 @@ int main() {
          wait(250);
       }
    }
+
+   // Before USBHS starts: the option byte update halves HCLK for a short time.
+   protectBootloader(flash);
 
    uint8_t uid[hw::Uid::SizeBytes];
    hw::Uid::read(uid);

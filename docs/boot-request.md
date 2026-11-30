@@ -40,7 +40,7 @@ use them:
 | STM32F1 | CH32V307 (OpenMUPP v1) | Use |
 |---|---|---|
 | `BKP->DR2` | `BKP_DATAR2` | GO token (`0x60A7`): start the application after the reset, without the check of the application |
-| `BKP->DR3` | - | The bootloader tried to protect its area before the last reset |
+| `BKP->DR3` | `BKP_DATAR3` | The bootloader tried to protect its area before the last reset |
 
 On the CH32V307, the bootloader writes the GO token after each DFU
 download, before the reset.
