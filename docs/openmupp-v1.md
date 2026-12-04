@@ -155,8 +155,10 @@ has other clear bits, write `ff00` only when this is the intention.
 
 ### With the ROM bootloader
 
-This procedure comes from the wchisp source. It is not yet tested on
-OpenMUPP v1 hardware.
+This procedure comes from the wchisp source. It was tested on OpenMUPP
+v1 with wchisp and ROM bootloader version 02.90: `FLASH_WPR` changed
+from `fcffffff` to `ffffffff`, and RDPR, USER and the data bytes did not
+change.
 
 `wchisp config unprotect` reads the option bytes and writes them again
 with RDPR `0xA5` and all WRP bits set to 1 (no protection). USER and the
@@ -174,6 +176,11 @@ flash.
    ```
 
 4. Release the key, then reset OpenMUPP v1.
+
+`wchisp flash` erases only the 1 KB sectors under the image. Thus the
+application stays in the flash, and the new bootloader starts it.
+`wchisp info` shows the option bytes and `FLASH_WPR` before and after
+the steps.
 
 ### With OpenOCD
 
